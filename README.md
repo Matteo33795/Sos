@@ -10,6 +10,10 @@ aprire il link da telefono e scegliere "Aggiungi a Home" — l'app compare
 come icona sulla home, a schermo intero, e funziona anche offline per la
 consultazione dei dati già caricati.
 
+> 🏋️ Nella cartella [`palestra/`](./palestra) c'è un'app separata per le
+> scadenze degli abbonamenti della palestra, con notifiche: vedi
+> [`palestra/README.md`](./palestra/README.md).
+
 ## 1. Crea il progetto Supabase (una volta sola)
 
 1. Vai su [supabase.com](https://supabase.com), crea un account gratuito e

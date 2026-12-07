@@ -38,7 +38,7 @@ export default [
     // Le Edge Function girano su Deno, un runtime a parte con globali e
     // convenzioni proprie (import "npm:..."): non ha senso lintarle con le
     // stesse regole del resto del progetto.
-    ignores: ['dist', 'node_modules', 'supabase/functions/**'],
+    ignores: ['dist', 'node_modules', 'supabase/functions/**', 'palestra'],
   },
   js.configs.recommended,
   {
