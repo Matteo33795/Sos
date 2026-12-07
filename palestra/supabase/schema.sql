@@ -225,37 +225,40 @@ alter table public.config_notifiche enable row level security;
 -- Chiama la Edge Function, che controlla le scadenze e manda le notifiche.
 -- prova = true: manda comunque una notifica (pulsante "Invia notifica di
 -- prova" nell'app), anche se oggi non scade nessuno.
+-- Se chiamata dall'app e' consentita solo allo staff; dal job pianificato
+-- (pg_cron) non c'e' nessun utente collegato ed e' consentita.
+-- Nota: dentro il corpo della funzione (tra apici) non ci sono commenti,
+-- perche' l'SQL Editor di Supabase li interpreta male.
 create or replace function public.controlla_scadenze(prova boolean default false)
 returns text
 language plpgsql
 security definer set search_path = public
 as '
 declare
-  url text;
-  segreto text;
-  chiave_anon text;
+  v_url text;
+  v_segreto text;
+  v_chiave text;
 begin
-  -- Chiamata dall''app: solo lo staff. Chiamata dal job pianificato
-  -- (pg_cron): nessun utente collegato, consentita.
   if auth.uid() is not null and not public.is_staff() then
     raise exception ''Non autorizzato'';
   end if;
 
-  select edge_function_url, edge_function_secret, edge_function_anon_key
-  into url, segreto, chiave_anon
-  from public.config_notifiche where id = true;
+  v_url := (select c.edge_function_url from public.config_notifiche c where c.id = true);
+  v_segreto := (select c.edge_function_secret from public.config_notifiche c where c.id = true);
+  v_chiave := coalesce((select c.edge_function_anon_key from public.config_notifiche c where c.id = true), ''-'');
 
-  if url is null or url = '''' then
+  if coalesce(v_url, ''-'') = ''-'' or length(trim(v_url)) < 10 then
     return ''non_configurato'';
   end if;
 
   perform net.http_post(
-    url := url,
-    body := jsonb_build_object(''secret'', segreto, ''prova'', prova),
-    headers := jsonb_build_object(
+    v_url,
+    jsonb_build_object(''secret'', v_segreto, ''prova'', prova),
+    ''{}''::jsonb,
+    jsonb_build_object(
       ''Content-Type'', ''application/json'',
-      ''apikey'', coalesce(chiave_anon, ''''),
-      ''Authorization'', ''Bearer '' || coalesce(chiave_anon, '''')
+      ''apikey'', v_chiave,
+      ''Authorization'', ''Bearer '' || v_chiave
     )
   );
 
