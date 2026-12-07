@@ -1,7 +1,21 @@
 import { createClient } from '@supabase/supabase-js'
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
+// Tiene solo "https://xxxx.supabase.co": se nella variabile e' stato
+// incollato anche un percorso (es. ".../rest/v1/", come lo mostra la pagina
+// Data API di Supabase) le chiamate falliscono con "Invalid path specified
+// in request URL". Spazi e barre finali vengono tolti.
+function pulisciUrl(valore: string | undefined): string | undefined {
+  const v = valore?.trim()
+  if (!v) return undefined
+  try {
+    return new URL(v).origin
+  } catch {
+    return v.replace(/\/+$/, '')
+  }
+}
+
+const supabaseUrl = pulisciUrl(import.meta.env.VITE_SUPABASE_URL as string | undefined)
+const supabaseAnonKey = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined)?.trim()
 
 export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey)
 
