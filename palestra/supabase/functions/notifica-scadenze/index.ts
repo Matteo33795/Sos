@@ -18,15 +18,46 @@
 
 import webpush from "npm:web-push@3.6.7";
 
-const VAPID_PUBLIC_KEY = Deno.env.get("VAPID_PUBLIC_KEY") ?? "";
-const VAPID_PRIVATE_KEY = Deno.env.get("VAPID_PRIVATE_KEY") ?? "";
-const VAPID_SUBJECT = Deno.env.get("VAPID_SUBJECT") ?? "mailto:info@example.com";
-const FUNCTION_SECRET = Deno.env.get("FUNCTION_SECRET") ?? "";
+// I valori vengono "puliti": spazi, a capo e virgolette incollati per
+// sbaglio insieme alla chiave fanno fallire l'invio.
+function segreto(nome: string): string {
+  return (Deno.env.get(nome) ?? "").trim().replace(/^["']+|["']+$/g, "").trim();
+}
+
+const VAPID_PUBLIC_KEY = segreto("VAPID_PUBLIC_KEY");
+const VAPID_PRIVATE_KEY = segreto("VAPID_PRIVATE_KEY");
+const FUNCTION_SECRET = segreto("FUNCTION_SECRET");
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 
-if (VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY) {
-  webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
+// VAPID_SUBJECT deve essere "mailto:indirizzo" oppure un sito https://.
+// Se e' stata scritta solo l'email, aggiungiamo noi "mailto:".
+function soggettoVapid(): string {
+  const v = segreto("VAPID_SUBJECT").replace(/\s+/g, "");
+  if (!v) return "mailto:info@example.com";
+  if (v.startsWith("mailto:") || v.startsWith("https://")) return v;
+  if (v.includes("@")) return `mailto:${v}`;
+  return "mailto:info@example.com";
+}
+
+// Configurazione fatta dentro la richiesta (non all'avvio): cosi' un
+// errore nelle chiavi viene restituito come messaggio leggibile invece di
+// far "crollare" la funzione con un generico WORKER_ERROR.
+let vapidPronto = false;
+function configuraVapid() {
+  if (vapidPronto) return;
+  if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY) {
+    throw new Error("Mancano i secrets VAPID_PUBLIC_KEY e/o VAPID_PRIVATE_KEY");
+  }
+  try {
+    webpush.setVapidDetails(soggettoVapid(), VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
+  } catch (err) {
+    throw new Error(
+      `Chiavi VAPID non valide (controlla che Public e Private non siano scambiate ` +
+        `e che VAPID_SUBJECT sia tipo mailto:nome@email.it): ${(err as Error).message}`,
+    );
+  }
+  vapidPronto = true;
 }
 
 const headersDb = {
@@ -132,11 +163,14 @@ Deno.serve(async (req) => {
       return Response.json({ inviate: 0, motivo: "nessuna scadenza oggi" });
     }
 
+    configuraVapid();
+
     const dispositivi = await leggi<Dispositivo[]>(
       "dispositivi_notifiche?select=id,endpoint,p256dh,auth",
     );
 
     let inviate = 0;
+    const errori: string[] = [];
     await Promise.all(
       dispositivi.map(async (d) => {
         try {
@@ -155,14 +189,16 @@ Deno.serve(async (req) => {
             });
           } else {
             console.error("Invio fallito", statusCode, err);
+            const corpoErr = (err as { body?: string }).body ?? "";
+            errori.push(`${statusCode ?? ""} ${(err as Error).message ?? err} ${corpoErr}`.trim());
           }
         }
       }),
     );
 
-    return Response.json({ dispositivi: dispositivi.length, inviate, totale });
+    return Response.json({ dispositivi: dispositivi.length, inviate, totale, errori });
   } catch (err) {
     console.error(err);
-    return new Response(String(err), { status: 500 });
+    return Response.json({ errore: String((err as Error)?.message ?? err) }, { status: 500 });
   }
 });
