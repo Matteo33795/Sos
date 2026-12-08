@@ -227,6 +227,8 @@ alter table public.config_notifiche enable row level security;
 -- prova" nell'app), anche se oggi non scade nessuno.
 -- Se chiamata dall'app e' consentita solo allo staff; dal job pianificato
 -- (pg_cron) non c'e' nessun utente collegato ed e' consentita.
+-- Spazi e "a capo" incollati per sbaglio nei valori di config_notifiche
+-- vengono tolti: un a capo in un'intestazione rompe la richiesta HTTP.
 -- Nota: dentro il corpo della funzione (tra apici) non ci sono commenti,
 -- perche' l'SQL Editor di Supabase li interpreta male.
 create or replace function public.controlla_scadenze(prova boolean default false)
@@ -243,9 +245,9 @@ begin
     raise exception ''Non autorizzato'';
   end if;
 
-  v_url := (select c.edge_function_url from public.config_notifiche c where c.id = true);
-  v_segreto := (select c.edge_function_secret from public.config_notifiche c where c.id = true);
-  v_chiave := coalesce((select c.edge_function_anon_key from public.config_notifiche c where c.id = true), ''-'');
+  v_url := regexp_replace((select c.edge_function_url from public.config_notifiche c where c.id = true), ''\s'', '''', ''g'');
+  v_segreto := regexp_replace((select c.edge_function_secret from public.config_notifiche c where c.id = true), ''\s'', '''', ''g'');
+  v_chiave := coalesce(regexp_replace((select c.edge_function_anon_key from public.config_notifiche c where c.id = true), ''\s'', '''', ''g''), ''-'');
 
   if coalesce(v_url, ''-'') = ''-'' or length(trim(v_url)) < 10 then
     return ''non_configurato'';

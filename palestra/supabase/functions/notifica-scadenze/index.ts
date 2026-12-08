@@ -134,7 +134,8 @@ Deno.serve(async (req) => {
     const motivo = !FUNCTION_SECRET
       ? "manca il secret FUNCTION_SECRET sulla funzione"
       : !segretoRicevuto
-      ? `nessuna password ricevuta (corpo di ${testo.length} caratteri, intestazione assente)`
+      ? `nessuna password ricevuta (campi nel corpo: ${Object.keys(payload).join(",") || "nessuno"}; ` +
+        `intestazioni: ${[...req.headers.keys()].filter((h) => !h.startsWith("x-forwarded") && !h.startsWith("cf-")).join(",")})`
       : "la password ricevuta non coincide con FUNCTION_SECRET";
     return Response.json({ errore: `Non autorizzato: ${motivo}` }, { status: 401 });
   }
