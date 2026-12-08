@@ -251,12 +251,17 @@ begin
     return ''non_configurato'';
   end if;
 
+  if prova then
+    v_url := v_url || ''?prova=1'';
+  end if;
+
   perform net.http_post(
     v_url,
     jsonb_build_object(''secret'', v_segreto, ''prova'', prova),
     ''{}''::jsonb,
     jsonb_build_object(
       ''Content-Type'', ''application/json'',
+      ''x-function-secret'', v_segreto,
       ''apikey'', v_chiave,
       ''Authorization'', ''Bearer '' || v_chiave
     )

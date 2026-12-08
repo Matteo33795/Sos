@@ -4,6 +4,7 @@
 // Viene chiamata dal database (funzione public.controlla_scadenze in
 // supabase/schema.sql), ogni mattina da pg_cron oppure dal pulsante
 // "Invia notifica di prova" dell'app. Corpo JSON: { secret, prova }
+// (il segreto arriva anche nell'intestazione x-function-secret).
 //
 // Avvisa per gli abbonamenti (l'ultimo di ogni cliente) che:
 //   - scadono tra N giorni (N = "giorni di preavviso" nelle impostazioni)
@@ -111,15 +112,31 @@ Deno.serve(async (req) => {
     return new Response("Method not allowed", { status: 405 });
   }
 
-  let payload: { secret?: string; prova?: boolean };
+  // Il segreto e il flag "prova" arrivano nel corpo JSON e, per sicurezza,
+  // anche nell'intestazione x-function-secret e nel parametro ?prova=1
+  // (in alcune configurazioni il corpo della richiesta arriva vuoto).
+  const testo = await req.text();
+  let payload: { secret?: string; prova?: boolean } = {};
   try {
-    payload = await req.json();
+    if (testo.trim()) {
+      let letto = JSON.parse(testo);
+      if (typeof letto === "string") letto = JSON.parse(letto);
+      if (letto && typeof letto === "object") payload = letto;
+    }
   } catch {
-    return new Response("JSON non valido", { status: 400 });
+    // corpo non leggibile: si usano intestazione e parametro qui sotto
   }
 
-  if (!FUNCTION_SECRET || payload.secret !== FUNCTION_SECRET) {
-    return new Response("Non autorizzato", { status: 401 });
+  const segretoRicevuto = (payload.secret ?? req.headers.get("x-function-secret") ?? "").trim();
+  const prova = payload.prova === true || new URL(req.url).searchParams.get("prova") === "1";
+
+  if (!FUNCTION_SECRET || segretoRicevuto !== FUNCTION_SECRET) {
+    const motivo = !FUNCTION_SECRET
+      ? "manca il secret FUNCTION_SECRET sulla funzione"
+      : !segretoRicevuto
+      ? `nessuna password ricevuta (corpo di ${testo.length} caratteri, intestazione assente)`
+      : "la password ricevuta non coincide con FUNCTION_SECRET";
+    return Response.json({ errore: `Non autorizzato: ${motivo}` }, { status: 401 });
   }
 
   try {
@@ -156,7 +173,7 @@ Deno.serve(async (req) => {
     if (totale > 0) {
       titolo = totale === 1 ? "1 abbonamento da controllare" : `${totale} abbonamenti da controllare`;
       corpo = righe.join("\n");
-    } else if (payload.prova) {
+    } else if (prova) {
       titolo = "Notifiche attive ✅";
       corpo = "Funziona! Oggi non ci sono abbonamenti in scadenza.";
     } else {
