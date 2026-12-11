@@ -75,6 +75,7 @@ begin
     raise exception ''Non autorizzato'';
   end if;
   delete from public.staff where user_id = persona;
+  delete from public.dispositivi_notifiche where user_id = persona;
   insert into public.staff_rimossi (user_id) values (persona)
   on conflict (user_id) do nothing;
 end;

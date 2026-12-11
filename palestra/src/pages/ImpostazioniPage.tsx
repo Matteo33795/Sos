@@ -90,8 +90,9 @@ export function ImpostazioniPage() {
       <section className="space-y-3 rounded-2xl bg-white p-4 shadow-sm">
         <h2 className="font-semibold">🔔 Notifiche su questo telefono</h2>
         <p className="text-sm text-slate-600">
-          Ogni mattina ricevi un riepilogo degli abbonamenti che scadono oggi, tra {giorniPreavviso}{' '}
-          giorni, o che sono scaduti ieri senza rinnovo. Arriva anche ad app chiusa.
+          Ogni mattina ricevi un riepilogo degli abbonamenti che scadono oggi
+          {giorniPreavviso === 1 ? ', domani' : giorniPreavviso > 1 ? `, tra ${giorniPreavviso} giorni` : ''} o che sono
+          scaduti ieri senza rinnovo. Arriva anche ad app chiusa.
         </p>
 
         {!pushSupportato ? (

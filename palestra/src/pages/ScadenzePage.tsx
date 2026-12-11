@@ -72,7 +72,7 @@ export function ScadenzePage() {
       </div>
 
       <Sezione
-        titolo={`Scadono nei prossimi ${giorniPreavviso} giorni`}
+        titolo={giorniPreavviso === 0 ? "Scadono oggi" : giorniPreavviso === 1 ? "Scadono oggi o domani" : `Scadono nei prossimi ${giorniPreavviso} giorni`}
         vuoto="Nessun abbonamento in scadenza 🎉"
       >
         {inScadenza.map((c) => (
