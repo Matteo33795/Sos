@@ -25,11 +25,10 @@ export function ProtectedRoute({ children }: { children: ReactNode }) {
       <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
         <div className="w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-sm">
           <p className="text-3xl">🔒</p>
-          <h1 className="mt-2 text-lg font-semibold">Accesso non ancora autorizzato</h1>
+          <h1 className="mt-2 text-lg font-semibold">Accesso disattivato</h1>
           <p className="mt-2 text-sm text-slate-600">
-            L'account <b>{user?.email}</b> è registrato, ma per usare l'app serve il{' '}
-            <b>link di invito</b> della palestra. Chiedilo al titolare e aprilo da questo telefono:
-            entrerai subito.
+            L'accesso dell'account <b>{user?.email}</b> all'app è stato disattivato dal titolare della
+            palestra.
           </p>
           <button
             onClick={() => signOut()}

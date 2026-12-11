@@ -2,7 +2,6 @@ import { FormEvent, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { InstallaApp } from '../components/InstallaApp'
-import { invitoSalvato } from '../lib/invito'
 
 export function RegisterPage() {
   const { signUp, session } = useAuth()
@@ -51,12 +50,6 @@ export function RegisterPage() {
 
         <InstallaApp />
 
-        {invitoSalvato() && (
-          <div className="mb-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900">
-            ✅ Sei stato invitato: crea il tuo account (o accedi, se ce l'hai già) e potrai usare subito
-            l'app.
-          </div>
-        )}
 
         <form onSubmit={handleSubmit} className="space-y-4 rounded-2xl bg-white p-6 shadow-sm">
           <div>

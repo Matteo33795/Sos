@@ -9,10 +9,10 @@ create extension if not exists "pg_cron";
 -- ============================================================
 -- STAFF: chi puo' usare l'app
 -- ============================================================
--- I dati dei clienti sono personali: non basta essere registrati, bisogna
--- essere nello staff. Il PRIMO account registrato entra nello staff in
--- automatico (sei tu); eventuali collaboratori si aggiungono a mano, vedi
--- README.md. Chiunque altro si registri non vede nulla.
+-- Chiunque si registri dall'app entra subito e la usa: il consenso del
+-- titolare e' dare il link. Il titolare puo' togliere l'accesso a una
+-- persona da Impostazioni (finisce in staff_rimossi e non rientra piu' in
+-- automatico).
 create table if not exists public.staff (
   user_id uuid primary key references auth.users (id) on delete cascade,
   email text,
@@ -20,6 +20,13 @@ create table if not exists public.staff (
 );
 
 alter table public.staff enable row level security;
+
+create table if not exists public.staff_rimossi (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  rimosso_il timestamptz not null default now()
+);
+
+alter table public.staff_rimossi enable row level security;
 
 create or replace function public.is_staff()
 returns boolean
@@ -40,9 +47,8 @@ language plpgsql
 security definer set search_path = public
 as '
 begin
-  if not exists (select 1 from public.staff) then
-    insert into public.staff (user_id, email) values (new.id, new.email);
-  end if;
+  insert into public.staff (user_id, email) values (new.id, new.email)
+  on conflict (user_id) do nothing;
   return new;
 end;
 ';
@@ -52,13 +58,30 @@ create trigger on_auth_user_created_palestra
   after insert on auth.users
   for each row execute procedure public.primo_utente_nello_staff();
 
--- Se ti eri gia' registrato prima di eseguire questo file, entra comunque
--- nello staff il primo utente esistente.
+-- Chi si era gia' registrato entra nello staff (tranne chi e' stato
+-- rimosso dal titolare).
 insert into public.staff (user_id, email)
-select id, email from auth.users
-where not exists (select 1 from public.staff)
-order by created_at
-limit 1;
+select u.id, u.email from auth.users u
+where not exists (select 1 from public.staff_rimossi r where r.user_id = u.id)
+on conflict (user_id) do nothing;
+
+create or replace function public.togli_accesso(persona uuid)
+returns void
+language plpgsql
+security definer set search_path = public
+as '
+begin
+  if not public.is_staff() or persona = auth.uid() then
+    raise exception ''Non autorizzato'';
+  end if;
+  delete from public.staff where user_id = persona;
+  insert into public.staff_rimossi (user_id) values (persona)
+  on conflict (user_id) do nothing;
+end;
+';
+
+revoke execute on function public.togli_accesso(uuid) from public, anon;
+grant execute on function public.togli_accesso(uuid) to authenticated;
 
 -- ============================================================
 -- CLIENTI

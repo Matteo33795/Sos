@@ -9,6 +9,9 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      // La registrazione del service worker e' fatta in src/main.tsx, che
+      // ricarica la pagina appena e' disponibile una versione nuova.
+      injectRegister: null,
       includeAssets: ['icons/icon-192.png', 'icons/icon-512.png'],
       manifest: {
         name: 'Palestra - Scadenze abbonamenti',
@@ -27,9 +30,21 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,ico}'],
+        // Le pagine (HTML) vengono sempre chieste prima alla rete: cosi' chi
+        // apre l'app vede subito l'ultima versione pubblicata. La copia in
+        // memoria si usa solo senza connessione.
+        globPatterns: ['**/*.{js,css,svg,png,ico}'],
+        navigateFallback: null,
+        cleanupOutdatedCaches: true,
+        clientsClaim: true,
+        skipWaiting: true,
         importScripts: ['push-sw.js'],
         runtimeCaching: [
+          {
+            urlPattern: ({ request }) => request.mode === 'navigate',
+            handler: 'NetworkFirst',
+            options: { cacheName: 'pagine', networkTimeoutSeconds: 4 },
+          },
           {
             urlPattern: ({ url }) => url.hostname.endsWith('supabase.co'),
             handler: 'NetworkFirst',
