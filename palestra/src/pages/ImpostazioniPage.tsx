@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Messaggio } from '../components/ui'
+import { InvitaStaff } from '../components/InvitaStaff'
 import { useAuth } from '../context/AuthContext'
 import { useImpostazioni } from '../context/ImpostazioniContext'
 import { attivaNotifiche, disattivaNotifiche, pushConfigurato, pushSupportato, statoIscrizione } from '../lib/push'
@@ -129,6 +130,8 @@ export function ImpostazioniPage() {
           </>
         )}
       </section>
+
+      <InvitaStaff />
 
       <section className="space-y-3 rounded-2xl bg-white p-4 shadow-sm">
         <h2 className="font-semibold">⏳ Preavviso</h2>

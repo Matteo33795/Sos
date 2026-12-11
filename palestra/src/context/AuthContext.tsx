@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import type { Session, User } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
+import { dimenticaInvito, invitoSalvato } from '../lib/invito'
 
 interface AuthContextValue {
   session: Session | null
@@ -39,12 +40,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setIsStaff(null)
       return
     }
-    supabase.rpc('is_staff').then(({ data, error }) => {
+    let annullato = false
+    async function verifica() {
+      const { data, error } = await supabase.rpc('is_staff')
       // In caso di errore (es. rete assente) non blocchiamo l'app: le regole
       // del database impediscono comunque l'accesso ai dati a chi non e'
       // dello staff.
-      setIsStaff(error ? true : Boolean(data))
-    })
+      if (error) return !annullato && setIsStaff(true)
+      if (data) {
+        dimenticaInvito()
+        return !annullato && setIsStaff(true)
+      }
+      // Non ancora nello staff: se la persona e' arrivata da un link di
+      // invito, entra in automatico.
+      const codice = invitoSalvato()
+      if (codice) {
+        const r = await supabase.rpc('usa_invito', { codice })
+        if (!r.error) dimenticaInvito()
+        if (r.data === true) return !annullato && setIsStaff(true)
+      }
+      if (!annullato) setIsStaff(false)
+    }
+    verifica()
+    return () => {
+      annullato = true
+    }
   }, [userId])
 
   const signIn: AuthContextValue['signIn'] = async (email, password) => {

@@ -2,6 +2,7 @@ import { FormEvent, useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { InstallaApp } from '../components/InstallaApp'
+import { invitoSalvato } from '../lib/invito'
 import { isSupabaseConfigured, supabaseUrlDiagnostica } from '../lib/supabase'
 
 export function LoginPage() {
@@ -33,6 +34,12 @@ export function LoginPage() {
         <p className="mb-6 text-center text-sm text-slate-500">Scadenze degli abbonamenti</p>
 
         <InstallaApp />
+
+        {invitoSalvato() && (
+          <div className="mb-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900">
+            ✅ Sei stato invitato. Se non hai ancora un account tocca <b>Registrati</b> qui sotto.
+          </div>
+        )}
 
         {!isSupabaseConfigured && (
           <div className="mb-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">

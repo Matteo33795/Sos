@@ -167,6 +167,69 @@ create policy "Lo staff modifica le impostazioni"
   with check (public.is_staff());
 
 -- ============================================================
+-- LINK DI INVITO: chi si registra dal link entra subito nello staff
+-- ============================================================
+-- Il codice fa parte del link che il titolare manda (Impostazioni ->
+-- Invita). Senza il codice giusto ci si puo' registrare ma non si vede
+-- nulla. Rigenerando il codice, il link vecchio smette di funzionare.
+alter table public.impostazioni
+  add column if not exists codice_invito text not null
+  default left(replace(gen_random_uuid()::text, '-', ''), 16);
+
+create or replace function public.usa_invito(codice text)
+returns boolean
+language plpgsql
+security definer set search_path = public
+as '
+declare
+  v_codice text;
+  v_email text;
+begin
+  if auth.uid() is null then
+    return false;
+  end if;
+  v_codice := (select i.codice_invito from public.impostazioni i where i.id = true);
+  if v_codice is null or codice is null or trim(codice) <> v_codice then
+    return false;
+  end if;
+  v_email := (select u.email from auth.users u where u.id = auth.uid());
+  insert into public.staff (user_id, email) values (auth.uid(), v_email)
+  on conflict (user_id) do nothing;
+  return true;
+end;
+';
+
+revoke execute on function public.usa_invito(text) from public, anon;
+grant execute on function public.usa_invito(text) to authenticated;
+
+create or replace function public.rigenera_invito()
+returns text
+language plpgsql
+security definer set search_path = public
+as '
+declare
+  v_nuovo text;
+begin
+  if not public.is_staff() then
+    raise exception ''Non autorizzato'';
+  end if;
+  v_nuovo := left(replace(gen_random_uuid()::text, ''-'', ''''), 16);
+  update public.impostazioni set codice_invito = v_nuovo where id = true;
+  return v_nuovo;
+end;
+';
+
+revoke execute on function public.rigenera_invito() from public, anon;
+grant execute on function public.rigenera_invito() to authenticated;
+
+-- Lo staff puo' togliere l'accesso agli altri (non a se stesso).
+drop policy if exists "Lo staff rimuove altri membri" on public.staff;
+create policy "Lo staff rimuove altri membri"
+  on public.staff for delete
+  to authenticated
+  using (public.is_staff() and user_id <> auth.uid());
+
+-- ============================================================
 -- NOTIFICHE PUSH
 -- ============================================================
 -- Telefoni/browser su cui sono state attivate le notifiche.

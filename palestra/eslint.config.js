@@ -11,6 +11,8 @@ const browserGlobals = {
   console: 'readonly',
   alert: 'readonly',
   confirm: 'readonly',
+  localStorage: 'readonly',
+  prompt: 'readonly',
   fetch: 'readonly',
   atob: 'readonly',
   Notification: 'readonly',

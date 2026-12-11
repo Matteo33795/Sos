@@ -27,8 +27,9 @@ export function ProtectedRoute({ children }: { children: ReactNode }) {
           <p className="text-3xl">🔒</p>
           <h1 className="mt-2 text-lg font-semibold">Accesso non ancora autorizzato</h1>
           <p className="mt-2 text-sm text-slate-600">
-            L'account <b>{user?.email}</b> è registrato, ma non fa parte dello staff della
-            palestra. Chiedi al titolare di aggiungerti.
+            L'account <b>{user?.email}</b> è registrato, ma per usare l'app serve il{' '}
+            <b>link di invito</b> della palestra. Chiedilo al titolare e aprilo da questo telefono:
+            entrerai subito.
           </p>
           <button
             onClick={() => signOut()}
