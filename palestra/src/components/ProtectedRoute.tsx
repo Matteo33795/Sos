@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react'
-import { Navigate } from 'react-router-dom'
+import { Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { ImpostazioniProvider } from '../context/ImpostazioniContext'
 
 export function ProtectedRoute({ children }: { children: ReactNode }) {
   const { session, loading, isStaff, signOut, user } = useAuth()
+  const location = useLocation()
 
   if (loading || (session && isStaff === null)) {
     return (
@@ -15,7 +16,8 @@ export function ProtectedRoute({ children }: { children: ReactNode }) {
   }
 
   if (!session) {
-    return <Navigate to="/login" replace />
+    // Dopo l'accesso si torna alla pagina richiesta dal link
+    return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />
   }
 
   if (!isStaff) {
