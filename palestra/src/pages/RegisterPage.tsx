@@ -1,6 +1,7 @@
 import { FormEvent, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import { InstallaApp } from '../components/InstallaApp'
 
 export function RegisterPage() {
   const { signUp, session } = useAuth()
@@ -46,6 +47,8 @@ export function RegisterPage() {
       <div className="w-full max-w-sm">
         <h1 className="mb-1 text-center text-2xl font-bold text-slate-900">🏋️ Palestra</h1>
         <p className="mb-6 text-center text-sm text-slate-500">Crea il tuo account</p>
+
+        <InstallaApp />
 
         <form onSubmit={handleSubmit} className="space-y-4 rounded-2xl bg-white p-6 shadow-sm">
           <div>

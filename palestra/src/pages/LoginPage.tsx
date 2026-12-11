@@ -1,6 +1,7 @@
 import { FormEvent, useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import { InstallaApp } from '../components/InstallaApp'
 import { isSupabaseConfigured, supabaseUrlDiagnostica } from '../lib/supabase'
 
 export function LoginPage() {
@@ -30,6 +31,8 @@ export function LoginPage() {
       <div className="w-full max-w-sm">
         <h1 className="mb-1 text-center text-2xl font-bold text-slate-900">🏋️ Palestra</h1>
         <p className="mb-6 text-center text-sm text-slate-500">Scadenze degli abbonamenti</p>
+
+        <InstallaApp />
 
         {!isSupabaseConfigured && (
           <div className="mb-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">

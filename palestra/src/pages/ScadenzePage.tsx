@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ClienteRiga } from '../components/ClienteRiga'
+import { InstallaApp } from '../components/InstallaApp'
 import { Messaggio } from '../components/ui'
 import { useImpostazioni } from '../context/ImpostazioniContext'
 import { giorniA } from '../lib/date'
@@ -53,6 +54,7 @@ export function ScadenzePage() {
 
   return (
     <div className="space-y-5 p-4">
+      <InstallaApp />
       {error && <Messaggio tipo="errore">Errore nel caricamento: {error}</Messaggio>}
 
       {pushSupportato && pushConfigurato && !notificheAttive && (

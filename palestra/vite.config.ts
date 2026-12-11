@@ -3,6 +3,8 @@ import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig({
+  // Compatibile anche con telefoni Android/iPhone non aggiornatissimi.
+  build: { target: ['es2019', 'chrome70', 'safari13'] },
   plugins: [
     react(),
     VitePWA({

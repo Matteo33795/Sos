@@ -14,6 +14,7 @@ const browserGlobals = {
   fetch: 'readonly',
   atob: 'readonly',
   Notification: 'readonly',
+  Event: 'readonly',
   Navigator: 'readonly',
   BufferSource: 'readonly',
   HTMLVideoElement: 'readonly',
